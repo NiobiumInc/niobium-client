@@ -43,7 +43,7 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           allowed_bots: niobium-ci-bot
           claude_args: |
-            --model claude-sonnet-4-6
+            --model claude-sonnet-5-5
             --max-turns 45
             --allowedTools Edit,Read,Write
           track_progress: true
@@ -92,12 +92,12 @@ jobs:
             TURNS=$(jq '[.. | objects | select(has("type") and (.type == "assistant"))] | length' "$EXECUTION_FILE" 2>/dev/null || echo 0)
           fi
           TOTAL=$((INPUT + OUTPUT))
-          COST=$(echo "scale=4; ($INPUT * 3 + $OUTPUT * 15) / 1000000" | bc)
+          COST=$(echo "scale=4; ($INPUT * 2 + $OUTPUT * 10) / 1000000" | bc)
 
           echo "## PR - Full Code Review — Usage" >> $GITHUB_STEP_SUMMARY
           echo "| | |" >> $GITHUB_STEP_SUMMARY
           echo "|---|---|" >> $GITHUB_STEP_SUMMARY
-          echo "| Model | claude-sonnet-4-6 |" >> $GITHUB_STEP_SUMMARY
+          echo "| Model | claude-sonnet-5-5 |" >> $GITHUB_STEP_SUMMARY
           echo "| Input tokens | $INPUT |" >> $GITHUB_STEP_SUMMARY
           echo "| Output tokens | $OUTPUT |" >> $GITHUB_STEP_SUMMARY
           echo "| Total tokens | $TOTAL |" >> $GITHUB_STEP_SUMMARY
@@ -130,7 +130,7 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           allowed_bots: niobium-ci-bot
           claude_args: |
-            --model claude-sonnet-4-6
+            --model claude-sonnet-5-5
             --max-turns 25
             --allowedTools Edit,Read,Write
           track_progress: true
@@ -178,12 +178,12 @@ jobs:
             TURNS=$(jq '[.. | objects | select(has("type") and (.type == "assistant"))] | length' "$EXECUTION_FILE" 2>/dev/null || echo 0)
           fi
           TOTAL=$((INPUT + OUTPUT))
-          COST=$(echo "scale=4; ($INPUT * 3 + $OUTPUT * 15) / 1000000" | bc)
+          COST=$(echo "scale=4; ($INPUT * 2 + $OUTPUT * 10) / 1000000" | bc)
 
           echo "## PR - Partial Code Review — Usage" >> $GITHUB_STEP_SUMMARY
           echo "| | |" >> $GITHUB_STEP_SUMMARY
           echo "|---|---|" >> $GITHUB_STEP_SUMMARY
-          echo "| Model | claude-sonnet-4-6 |" >> $GITHUB_STEP_SUMMARY
+          echo "| Model | claude-sonnet-5-5 |" >> $GITHUB_STEP_SUMMARY
           echo "| Input tokens | $INPUT |" >> $GITHUB_STEP_SUMMARY
           echo "| Output tokens | $OUTPUT |" >> $GITHUB_STEP_SUMMARY
           echo "| Total tokens | $TOTAL |" >> $GITHUB_STEP_SUMMARY
