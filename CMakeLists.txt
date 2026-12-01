@@ -5,10 +5,11 @@ cmake_minimum_required(VERSION 3.16)
 file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" NIOBIUM_CLIENT_VERSION)
 project(NiobiumClient VERSION ${NIOBIUM_CLIENT_VERSION} LANGUAGES CXX)
 
-# Use ccache if available
+# Use ccache if available, unless the caller set a compiler launcher of its
+# own (-DCMAKE_CXX_COMPILER_LAUNCHER, or a CMAKE_PROJECT_INCLUDE), which wins.
 find_program(CCACHE_PROGRAM ccache)
-if(CCACHE_PROGRAM)
-  set_property(GLOBAL PROPERTY RULE_LAUNCH_COMPILE "${CCACHE_PROGRAM}")
+if(CCACHE_PROGRAM AND NOT DEFINED CMAKE_CXX_COMPILER_LAUNCHER)
+  set(CMAKE_CXX_COMPILER_LAUNCHER "${CCACHE_PROGRAM}")
 endif()
 
 # C++17 standard

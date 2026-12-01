@@ -116,6 +116,9 @@ endif
 # Quote the path so cmake receives a single argument even if it contains spaces.
 CMAKE_CLIENT_FHETCH_DIR_FLAG := $(if $(NIOBIUM_CLIENT_FHETCH_DIR),-DNIOBIUM_CLIENT_FHETCH_DIR="$(NIOBIUM_CLIENT_FHETCH_DIR)")
 CMAKE_JSON_INCLUDE_DIR_FLAG  := $(if $(JSON_INCLUDE_DIR),-DJSON_INCLUDE_DIR="$(JSON_INCLUDE_DIR)")
+# Any further flags for the client's own configure, from a caller that builds
+# it with its own toolchain settings (compiler flags, linker, ccache launcher).
+CLIENT_CMAKE_FLAGS ?=
 
 # OpenMP toggle (OFF by default, override with: make config-openfhe OPENMP=ON)
 OPENMP ?= OFF
@@ -230,7 +233,8 @@ config-client: ## Configure the client + fhetch library + examples (Debug)
 		$(CMAKE_CLIENT_FHETCH_DIR_FLAG) \
 		$(CMAKE_JSON_INCLUDE_DIR_FLAG) \
 		-DNIOBIUM_CLIENT_WITH_EXAMPLES=ON \
-		-DCMAKE_INSTALL_PREFIX=$(CLIENT_INSTALL_DIR)
+		-DCMAKE_INSTALL_PREFIX=$(CLIENT_INSTALL_DIR) \
+		$(CLIENT_CMAKE_FLAGS)
 	@$(call write-build-env,dbuild)
 
 config-client-release: ## Configure the client + fhetch library + examples (Release)
@@ -241,7 +245,8 @@ config-client-release: ## Configure the client + fhetch library + examples (Rele
 		$(CMAKE_CLIENT_FHETCH_DIR_FLAG) \
 		$(CMAKE_JSON_INCLUDE_DIR_FLAG) \
 		-DNIOBIUM_CLIENT_WITH_EXAMPLES=ON \
-		-DCMAKE_INSTALL_PREFIX=$(CLIENT_INSTALL_DIR)
+		-DCMAKE_INSTALL_PREFIX=$(CLIENT_INSTALL_DIR) \
+		$(CLIENT_CMAKE_FLAGS)
 	@$(call write-build-env,build)
 
 ##@ Combined Targets
