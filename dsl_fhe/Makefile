@@ -15,9 +15,16 @@ NIOBIUM_CLIENT_ROOT ?= $(realpath $(CURDIR)/..)
 # them at the vendored defaults.
 OPENFHE_INSTALL_DIR       ?= $(NIOBIUM_CLIENT_ROOT)/vendor/lib/openfhe
 NIOBIUM_CLIENT_FHETCH_DIR ?= $(NIOBIUM_CLIENT_ROOT)/vendor/niobium-fhetch
+# Where niobium-openfhe-stack is installed (Fog V2: the recorder and the
+# auto-facade live there). Empty by default: the libraries are taken from the
+# client's own build, as before.
+NIOBIUM_OPENFHE_STACK_DIR ?=
 NB_CMAKE_FLAGS := -DNIOBIUM_CLIENT_ROOT=$(NIOBIUM_CLIENT_ROOT) \
                   -DOPENFHE_INSTALL_DIR=$(OPENFHE_INSTALL_DIR) \
                   -DNIOBIUM_CLIENT_FHETCH_DIR=$(NIOBIUM_CLIENT_FHETCH_DIR)
+ifneq ($(NIOBIUM_OPENFHE_STACK_DIR),)
+NB_CMAKE_FLAGS += -DNIOBIUM_OPENFHE_STACK_DIR=$(NIOBIUM_OPENFHE_STACK_DIR)
+endif
 
 # Self-contained examples (simple, fetch-by-similarity, password-retrieval) have
 # no external dependencies — they build and run from this repo alone.
@@ -359,7 +366,7 @@ password-retrieval:
 # End-to-end tests (run the built binaries)
 # ---------------------------------------------------------------------------
 
-LD_LIB_PATH := $(OPENFHE_INSTALL_DIR)/lib:$(NIOBIUM_CLIENT_ROOT)/build/vendor/niobium-fhetch:$(NIOBIUM_CLIENT_ROOT)/build/_deps/niobium-fhetch-build:$(NIOBIUM_CLIENT_FHETCH_DIR)/build:$(NIOBIUM_CLIENT_ROOT)/build/_deps/yaml_cpp-build
+LD_LIB_PATH := $(if $(NIOBIUM_OPENFHE_STACK_DIR),$(NIOBIUM_OPENFHE_STACK_DIR)/lib:$(NIOBIUM_OPENFHE_STACK_DIR)/lib64:)$(OPENFHE_INSTALL_DIR)/lib:$(NIOBIUM_CLIENT_ROOT)/build/vendor/niobium-fhetch:$(NIOBIUM_CLIENT_ROOT)/build/_deps/niobium-fhetch-build:$(NIOBIUM_CLIENT_FHETCH_DIR)/build:$(NIOBIUM_CLIENT_ROOT)/build/_deps/yaml_cpp-build
 
 # @hardware server stages replay via the cooperative path, which spawns the
 # fhetch_driver helper. It's built alongside niobium-fhetch's tests. Export

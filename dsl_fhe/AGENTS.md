@@ -115,7 +115,12 @@ FHETCH client library `libnbfhetch` (`vendor/niobium-fhetch`), and — for
 (niobium-compiler) passes `-DOPENFHE_INSTALL_DIR` and
 `-DNIOBIUM_CLIENT_FHETCH_DIR` -- the knobs the client's own CMake takes -- so
 the OpenFHE install and the niobium-fhetch headers come from its trees; the
-Makefile forwards both (`NB_CMAKE_FLAGS`).
+Makefile forwards both (`NB_CMAKE_FLAGS`). `NIOBIUM_OPENFHE_STACK_DIR`, when
+set, names a niobium-openfhe-stack install (Fog V2: the recorder and the
+auto-facade move there): its `include/` and `lib/` are searched first for
+`libnbfhetch`, `libniobium_client_autofacade` and `yaml-cpp`, and the Makefile
+puts its `lib/` on `LD_LIBRARY_PATH`. Unset, the client's trees are used as
+before.
 
 ### Target: the Niobium *client* API (libnbfhetch), not the compiler
 

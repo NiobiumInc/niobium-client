@@ -962,6 +962,17 @@ set(OPENFHE_LIBRARY_PATH "${{OPENFHE_INSTALL_DIR}}/lib")
 set(OPENFHE_INCLUDE_PATH "${{OPENFHE_INSTALL_DIR}}/include/openfhe")
 set(OPENFHE_LIBRARIES OPENFHEpke OPENFHEcore OPENFHEbinfhe)
 
+# The recorder and the auto-facade leave this client for niobium-openfhe-stack
+# (Fog V2). NIOBIUM_OPENFHE_STACK_DIR names that install: when set, its headers
+# and its libraries are searched before the client's trees. Left unset, nothing
+# changes.
+set(NB_STACK_LIB_DIRS "")
+if(NIOBIUM_OPENFHE_STACK_DIR)
+  set(NB_STACK_LIB_DIRS
+    "${{NIOBIUM_OPENFHE_STACK_DIR}}/lib"
+    "${{NIOBIUM_OPENFHE_STACK_DIR}}/lib64")
+endif()
+
 # FHETCH client library headers (niobium/compiler.h, fhetch_api.h, ...).
 set(FHETCH_INCLUDE_PATH "${{NIOBIUM_CLIENT_FHETCH_DIR}}/include")
 
@@ -971,12 +982,17 @@ include_directories(${{OPENFHE_INCLUDE_PATH}}/core)
 include_directories(${{OPENFHE_INCLUDE_PATH}}/pke)
 include_directories(${{OPENFHE_INCLUDE_PATH}}/binfhe)
 include_directories(${{OPENFHE_INCLUDE_PATH}}/third-party/include)
+if(NIOBIUM_OPENFHE_STACK_DIR)
+  include_directories("${{NIOBIUM_OPENFHE_STACK_DIR}}/include")
+endif()
 include_directories(${{FHETCH_INCLUDE_PATH}})
 
 # Find the prebuilt libnbfhetch (built by the client's `make build`). The
-# top-level build tree (as a subdirectory or as an injected FetchContent dep)
-# and niobium-fhetch's own build tree are searched, in that order.
+# niobium-openfhe-stack install (if given), the top-level build tree (as a
+# subdirectory or as an injected FetchContent dep) and niobium-fhetch's own
+# build tree are searched, in that order.
 set(FHETCH_LIB_DIRS
+  ${{NB_STACK_LIB_DIRS}}
   "${{NIOBIUM_CLIENT_ROOT}}/build/vendor/niobium-fhetch"
   "${{NIOBIUM_CLIENT_ROOT}}/build/_deps/niobium-fhetch-build"
   "${{NIOBIUM_CLIENT_FHETCH_DIR}}/build")
@@ -987,7 +1003,8 @@ find_library(NBFHETCH_LIB
 if(NOT NBFHETCH_LIB)
   message(FATAL_ERROR
     "Cannot find libnbfhetch. Build the client first (e.g. `make build` at the "
-    "niobium-client root), or set -DNIOBIUM_CLIENT_ROOT=...")
+    "niobium-client root), or set -DNIOBIUM_CLIENT_ROOT=... or "
+    "-DNIOBIUM_OPENFHE_STACK_DIR=...")
 endif()
 
 # Find libniobium_client_autofacade — provides the strong deserialize-hook
@@ -995,19 +1012,20 @@ endif()
 # stages (built when NIOBIUM_CLIENT_WITH_AUTO_FACADE=ON, the default).
 find_library(NB_AUTOFACADE_LIB
   NAMES niobium_client_autofacade
-  PATHS "${{NIOBIUM_CLIENT_ROOT}}/build/src/auto_facade"
+  PATHS ${{NB_STACK_LIB_DIRS}} "${{NIOBIUM_CLIENT_ROOT}}/build/src/auto_facade"
   NO_DEFAULT_PATH)
 if(NOT NB_AUTOFACADE_LIB)
   message(FATAL_ERROR
     "Cannot find libniobium_client_autofacade. Rebuild the client with "
-    "-DNIOBIUM_CLIENT_WITH_AUTO_FACADE=ON, or set -DNIOBIUM_CLIENT_ROOT=...")
+    "-DNIOBIUM_CLIENT_WITH_AUTO_FACADE=ON, or set -DNIOBIUM_CLIENT_ROOT=... or "
+    "-DNIOBIUM_OPENFHE_STACK_DIR=...")
 endif()
 
 # The auto-facade reads its (optional) YAML config via yaml-cpp. Prefer a
 # system install; otherwise use the copy FetchContent built under the client.
 find_library(NB_YAMLCPP_LIB
   NAMES yaml-cpp
-  PATHS "${{NIOBIUM_CLIENT_ROOT}}/build/_deps/yaml_cpp-build")
+  PATHS ${{NB_STACK_LIB_DIRS}} "${{NIOBIUM_CLIENT_ROOT}}/build/_deps/yaml_cpp-build")
 if(NOT NB_YAMLCPP_LIB)
   message(FATAL_ERROR "Cannot find yaml-cpp (needed by libniobium_client_autofacade).")
 endif()

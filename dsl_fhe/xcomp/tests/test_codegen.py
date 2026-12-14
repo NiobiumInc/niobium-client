@@ -1119,6 +1119,92 @@ def test_cmake_dependency_overrides():
     assert "${NIOBIUM_CLIENT_ROOT}/vendor/niobium-fhetch/" not in cmake
 
 
+STACK_SRC = """
+struct Instance { ring_dim: u32 }
+wire EncOut { ciphertext: enc<f64> }
+wire SrvOut { ciphertext: enc<f64> }
+fn encdir(inst: Instance) -> path { "io" / "encrypted" }
+fn outdir(inst: Instance) -> path { "io" / "out" }
+@client @stage(name: "enc")
+fn enc_stage(inst: Instance) {
+    let ct: enc<f64> = zero()
+    save(EncOut { ciphertext: ct }, to: encdir(inst) / "input.bin")
+}
+@server @hardware @stage(name: "srv")
+fn srv_stage(inst: Instance) {
+    let w: EncOut = load(EncOut, from: encdir(inst) / "input.bin")
+    save(SrvOut { ciphertext: w.ciphertext + w.ciphertext }, to: outdir(inst) / "out.bin")
+}
+"""
+
+
+def test_cmake_openfhe_stack_dir():
+    """NIOBIUM_OPENFHE_STACK_DIR (the niobium-openfhe-stack install, Fog V2)
+    puts that install's headers and libraries ahead of the client's trees for
+    libnbfhetch, the auto-facade and yaml-cpp. Unset, the client's trees are
+    searched as before."""
+    cmake = compile_str(STACK_SRC)["CMakeLists.txt"]
+    assert 'if(NIOBIUM_OPENFHE_STACK_DIR)' in cmake
+    assert '"${NIOBIUM_OPENFHE_STACK_DIR}/lib"' in cmake
+    assert 'include_directories("${NIOBIUM_OPENFHE_STACK_DIR}/include")' in cmake
+    assert 'set(FHETCH_LIB_DIRS\n  ${NB_STACK_LIB_DIRS}\n' in cmake
+    assert 'PATHS ${NB_STACK_LIB_DIRS} "${NIOBIUM_CLIENT_ROOT}/build/src/auto_facade"' in cmake
+    assert 'PATHS ${NB_STACK_LIB_DIRS} "${NIOBIUM_CLIENT_ROOT}/build/_deps/yaml_cpp-build"' in cmake
+
+
+def test_cmake_openfhe_stack_dir_configure():
+    """Configures the generated CMake against empty stand-in libraries laid out
+    both in a client build tree and in a niobium-openfhe-stack install: with
+    NIOBIUM_OPENFHE_STACK_DIR the install's libraries are found, without it the
+    client's. Skipped when cmake or a C++ compiler is missing."""
+    import shutil, subprocess, tempfile
+    from pathlib import Path
+    if not shutil.which("cmake") or not (shutil.which("c++") or shutil.which("g++")):
+        print("    (skipped: no cmake or C++ compiler)")
+        return
+    files = compile_str(STACK_SRC)
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        src = tmp / "src"
+        src.mkdir()
+        for name, text in files.items():
+            (src / name).parent.mkdir(parents=True, exist_ok=True)
+            (src / name).write_text(text)
+        root, stack = tmp / "client", tmp / "stack"
+        for d in (root / "vendor/lib/openfhe/lib", root / "vendor/niobium-fhetch/include",
+                  stack / "include"):
+            d.mkdir(parents=True)
+        for lib_dir, names in (
+                (root / "build/vendor/niobium-fhetch", ["libnbfhetch.so"]),
+                (root / "build/src/auto_facade", ["libniobium_client_autofacade.a"]),
+                (root / "build/_deps/yaml_cpp-build", ["libyaml-cpp.so"]),
+                (stack / "lib", ["libnbfhetch.so", "libniobium_client_autofacade.a",
+                                 "libyaml-cpp.so"])):
+            lib_dir.mkdir(parents=True, exist_ok=True)
+            for name in names:
+                (lib_dir / name).write_bytes(b"")
+
+        def configure(build, *extra):
+            subprocess.run(["cmake", "-S", str(src), "-B", str(build),
+                            f"-DNIOBIUM_CLIENT_ROOT={root}", *extra],
+                           check=True, capture_output=True, text=True)
+            cache = (build / "CMakeCache.txt").read_text()
+            return {key: line.split("=", 1)[1] for line in cache.splitlines()
+                    for key in ("NBFHETCH_LIB", "NB_AUTOFACADE_LIB", "NB_YAMLCPP_LIB")
+                    if line.startswith(key + ":")}
+
+        with_stack = configure(tmp / "b1", f"-DNIOBIUM_OPENFHE_STACK_DIR={stack}")
+        assert with_stack["NBFHETCH_LIB"] == str(stack / "lib/libnbfhetch.so"), with_stack
+        assert with_stack["NB_AUTOFACADE_LIB"] == str(
+            stack / "lib/libniobium_client_autofacade.a"), with_stack
+
+        without = configure(tmp / "b2")
+        assert without["NBFHETCH_LIB"] == str(
+            root / "build/vendor/niobium-fhetch/libnbfhetch.so"), without
+        assert without["NB_AUTOFACADE_LIB"] == str(
+            root / "build/src/auto_facade/libniobium_client_autofacade.a"), without
+
+
 FIDESLIB_SRC = """
 struct Instance { size: u32 }
 fn instance(size: u32) -> Instance { Instance { size: size } }

@@ -526,7 +526,10 @@ OpenFHE, `libnbfhetch`, and (for `@hardware` server stages)
 `libniobium_client_autofacade` + `yaml-cpp`. A build that supplies its own
 OpenFHE install or niobium-fhetch checkout (niobium-compiler vendors this
 client that way) passes `-DOPENFHE_INSTALL_DIR` / `-DNIOBIUM_CLIENT_FHETCH_DIR`;
-`make` forwards the same-named variables.
+`make` forwards the same-named variables. `-DNIOBIUM_OPENFHE_STACK_DIR` (`make
+NIOBIUM_OPENFHE_STACK_DIR=<install>`) names a niobium-openfhe-stack install, where
+the recorder and the auto-facade live in Fog V2: its headers and libraries are
+searched before the client's build tree. Left unset, nothing changes.
 
 ## Verification
 
